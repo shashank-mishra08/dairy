@@ -1,0 +1,47 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isAdmin() {
+      return isAuthenticated() && 
+             request.auth.token.admin == true;
+    }
+    
+    // Products - Read: Everyone, Write: Admin only
+    match /products/{productId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+    
+    // Orders - Read: Admin only, Create: Anyone
+    match /orders/{orderId} {
+      allow read: if isAdmin();
+      allow create: if true;
+      allow update: if isAdmin();
+      allow delete: if false; // Never allow deletion
+    }
+    
+    // Inquiries - Read: Admin only, Create: Anyone
+    match /inquiries/{inquiryId} {
+      allow read: if isAdmin();
+      allow create: if true;
+      allow update: if isAdmin();
+      allow delete: if false;
+    }
+    
+    // Stock History - Read/Write: Admin only
+    match /stock_history/{historyId} {
+      allow read, write: if isAdmin();
+    }
+    
+    // Users - Admin only
+    match /users/{userId} {
+      allow read, write: if isAdmin();
+    }
+  }
+}
